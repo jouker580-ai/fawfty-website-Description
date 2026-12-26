@@ -1,76 +1,285 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#171b46">
-  <title>فوفتي</title>
-  <style>
-    *{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:Tahoma,Arial,sans-serif;color:#f7f5ff;background:radial-gradient(circle at top,#343a83 0,#191d4b 48%,#10132f 100%);padding:24px}
-    .wrap{max-width:760px;margin:auto}.hero,.panel{background:#ffffff12;border:1px solid #ffffff25;border-radius:22px;padding:22px;margin:16px 0;backdrop-filter:blur(10px);box-shadow:0 12px 35px #080a2b55}
-    h1{font-size:clamp(34px,8vw,54px);margin:8px 0;color:#d9c9ff;text-align:center}h2{color:#cfc2ff;margin-top:0}.sub{text-align:center;color:#d9d8f4}
-    input,button{font:inherit;border:0;border-radius:13px;padding:13px}input{width:100%;background:#fff;color:#222;margin:10px 0}button{background:linear-gradient(110deg,#6675ed,#a36be8);color:white;font-weight:bold;cursor:pointer}
-    .login{max-width:420px;margin:22px auto}.hidden{display:none}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.tile{background:#ffffff12;border:1px solid #ffffff25;border-radius:16px;padding:16px}.tile button{width:100%;margin-top:10px}.muted{color:#d5d3ef}.counter{display:flex;justify-content:center;gap:9px;flex-wrap:wrap;margin-top:15px}.num{background:#ffffff17;border-radius:14px;padding:12px 16px;text-align:center;min-width:76px}.num strong{display:block;font-size:25px;color:#e0d1ff}.error{color:#ffd1dd;min-height:24px;text-align:center}
-  </style>
-</head>
-<body>
-<main class="wrap">
-  <section class="hero">
-    <h1>فوفتي</h1>
-    <p class="sub">مساحة صغيرة مليانة رسائل وذكريات جميلة</p>
-    <div id="login" class="login">
-      <input id="password" type="password" placeholder="اكتب كلمة السر" autocomplete="current-password">
-      <button id="unlock" style="width:100%">افتح الموقع</button>
-      <p id="error" class="error"></p>
-    </div>
-  </section>
-  <div id="site" class="hidden">
-    <section class="panel">
-      <h2>عداد الوقت</h2><p class="sub">من ٨ أكتوبر ٢٠٢٥</p>
-      <div class="counter" id="counter"></div>
-    </section>
-    <section class="panel"><h2>رسائل وذكريات</h2><div class="grid" id="messages"></div></section>
-    <section class="panel"><h2>كروت بمفاجآت</h2><div class="grid" id="surprises"></div></section>
-    <section class="panel"><h2>رسالة أخيرة</h2><p id="finalMessage" class="muted"></p></section>
-    <p style="text-align:center"><button id="logout">قفل الموقع</button></p>
-  </div>
-</main>
-<script>
-const $ = id => document.getElementById(id);
-function updateCounter(){
-  const start = new Date(2025, 9, 8, 0, 0, 0);
-  let seconds = Math.max(0, Math.floor((Date.now()-start.getTime())/1000));
-  const days=Math.floor(seconds/86400); seconds%=86400;
-  const hours=Math.floor(seconds/3600); seconds%=3600;
-  const minutes=Math.floor(seconds/60); seconds%=60;
-  $("counter").innerHTML = [["يوم",days],["ساعة",hours],["دقيقة",minutes],["ثانية",seconds]]
-    .map(([label,value])=>`<div class="num"><strong>${value}</strong>${label}</div>`).join("");
-}
-setInterval(updateCounter,1000); updateCounter();
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#171b46">
+<title>فوفتي 💜</title>
 
-async function loadContent(){
-  const response=await fetch("/api/content");
-  if(!response.ok) throw new Error("تعذر تحميل المحتوى.");
-  const data=await response.json();
-  $("messages").innerHTML=data.messages.map(item=>`<article class="tile"><h3>${escapeHtml(item.title)}</h3><p class="muted">${escapeHtml(item.text)}</p></article>`).join("");
-  $("surprises").innerHTML=data.surprises.map((item,index)=>`<article class="tile"><h3>${escapeHtml(item.title)}</h3><p class="muted" id="surprise-${index}">اضغط لفتح الكارت</p><button data-open="${index}">افتح المفاجأة</button></article>`).join("");
-  data.surprises.forEach((item,index)=>document.querySelector(`[data-open="${index}"]`).addEventListener("click",()=>{
-    $(`surprise-${index}`).textContent=item.text;
-    document.querySelector(`[data-open="${index}"]`).disabled=true;
-  }));
-  $("finalMessage").textContent=data.finalMessage;
+<style>
+*{box-sizing:border-box}
+
+body{
+margin:0;
+font-family:Arial,sans-serif;
+background:linear-gradient(145deg,#101a46,#35205e,#172c65);
+color:white;
+text-align:center;
+min-height:100vh;
 }
-function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-$("unlock").addEventListener("click",async()=>{
-  $("error").textContent="";
-  try{
-    const r=await fetch("/api/unlock",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:$("password").value})});
-    if(!r.ok) throw new Error("كلمة السر غير صحيحة.");
-    await loadContent(); $("login").classList.add("hidden"); $("site").classList.remove("hidden");
-  }catch(e){$("error").textContent=e.message;}
-});
-$("password").addEventListener("keydown",e=>{if(e.key==="Enter")$("unlock").click();});
-$("logout").addEventListener("click",async()=>{await fetch("/api/logout",{method:"POST"});$("site").classList.add("hidden");$("login").classList.remove("hidden");$("password").value="";});
+
+.wrap{max-width:760px;margin:auto;padding:22px}
+
+.card{
+background:#ffffff12;
+border:1px solid #ffffff25;
+border-radius:20px;
+padding:22px;
+margin:18px 0;
+}
+
+h1{font-size:42px;color:#e4c8ff}
+h2{color:#cbb4ff}
+p{line-height:2}
+
+input,button{
+font:inherit;
+border:0;
+border-radius:12px;
+padding:13px;
+margin:7px;
+}
+
+input{
+width:85%;
+max-width:300px;
+text-align:center;
+}
+
+button{
+background:linear-gradient(90deg,#728aff,#bd83ed);
+color:white;
+font-weight:bold;
+cursor:pointer;
+}
+
+button:active{transform:scale(.97)}
+
+.hidden{display:none}
+
+.timer{
+display:grid;
+grid-template-columns:repeat(4,1fr);
+gap:8px;
+margin-top:20px;
+}
+
+.time{
+background:#ffffff18;
+border-radius:14px;
+padding:14px 4px;
+}
+
+.time strong{
+display:block;
+font-size:25px;
+color:#e5c7ff;
+}
+
+.time small{font-size:12px}
+
+.memories button,.surprises button{
+width:100%;
+margin:7px 0;
+}
+
+.message{
+background:#ffffff12;
+padding:15px;
+border-radius:12px;
+margin-top:10px;
+line-height:2;
+}
+
+.typing{
+white-space:pre-wrap;
+line-height:2.2;
+font-size:17px;
+text-align:center;
+min-height:100px;
+}
+
+.typing::after{
+content:"|";
+animation:blink .7s infinite;
+color:#e5c7ff;
+}
+
+@keyframes blink{
+50%{opacity:0}
+}
+
+footer{
+padding:25px;
+color:#d7c5ff;
+}
+</style>
+</head>
+
+<body>
+<div class="wrap">
+
+<section id="login" class="card">
+<h1>فوفتي 💜</h1>
+<p>في حاجة جميلة مستنياكي هنا...</p>
+<input id="password" type="password" placeholder="اكتبي كلمة السر">
+<br>
+<button onclick="enterSite()">افتحي المفاجأة 💙</button>
+<p id="error" style="color:#ffaaaa"></p>
+</section>
+
+<main id="website" class="hidden">
+
+<section class="card">
+<h1>فوفتي 💜</h1>
+<p>أهلًا بيكي في مكان صغير معمول مخصوص علشانك</p>
+<p>كل تفصيلة هنا وراها ذكرى جميلة ✨</p>
+</section>
+
+<section class="card">
+<h2>⏳ عداد الوقت</h2>
+<p>من يوم 8 أكتوبر 2025</p>
+<div class="timer">
+<div class="time"><strong id="days">0</strong><small>يوم</small></div>
+<div class="time"><strong id="hours">0</strong><small>ساعة</small></div>
+<div class="time"><strong id="minutes">0</strong><small>دقيقة</small></div>
+<div class="time"><strong id="seconds">0</strong><small>ثانية</small></div>
+</div>
+</section>
+
+<section class="card memories">
+<h2>💌 رسائل وذكريات</h2>
+
+<button onclick="showMessage(1)">ذكرى جميلة 💜</button>
+<div id="msg1" class="message hidden">
+انتي أحلى ذكرى في حياتي وكل حاجة ❤️
+</div>
+
+<button onclick="showMessage(2)">كلام من القلب 💙</button>
+<div id="msg2" class="message hidden">
+انتي نور عيني وماليش غيرك والله ❤️
+</div>
+
+<button onclick="showMessage(3)">رسالة ليكي ✨</button>
+<div id="msg3" class="message hidden">
+ربنا يخليكي ليا يا أحلى وأحن حد في الدنيا ❤️
+</div>
+</section>
+
+<section class="card surprises">
+<h2>🎁 مفاجآت صغيرة</h2>
+<p>اختاري كارت وافتحيه</p>
+
+<button onclick="surprise(1)">🎀 الكارت الأول</button>
+<button onclick="surprise(2)">💜 الكارت التاني</button>
+<button onclick="surprise(3)">⭐ الكارت التالت</button>
+
+<div id="surpriseText" class="message hidden"></div>
+</section>
+
+<section class="card">
+<h2>🎄 رسالة رأس السنة 💜</h2>
+
+<p id="typingMessage" class="typing"></p>
+
+<button id="openLetter" onclick="startTyping()">
+افتحي رسالتك يا فوفتي 🎁
+</button>
+</section>
+
+<footer>
+كل سنة وانتي طيبة يا فوفتي 💜
+</footer>
+
+</main>
+</div>
+
+<script>
+
+function enterSite(){
+const pass=document.getElementById("password").value;
+
+if(pass==="23/8"){
+document.getElementById("login").classList.add("hidden");
+document.getElementById("website").classList.remove("hidden");
+}else{
+document.getElementById("error").textContent=
+"كلمة السر مش صحيحة، حاولي تاني 💜";
+}
+}
+
+function showMessage(n){
+document.getElementById("msg"+n).classList.toggle("hidden");
+}
+
+function surprise(n){
+const messages={
+1:"ضحكتك أحلى حاجة في الدنيا ❤️",
+2:"وبحب عيونك يا عيوني 💜",
+3:"بعشقك يا نور عيني وانتي كل دنيتي والله ❤️"
+};
+
+const box=document.getElementById("surpriseText");
+box.textContent=messages[n];
+box.classList.remove("hidden");
+}
+
+const loveMessage = `كل سنة وانتي معايا يا فوفتي ❤️
+
+دي تاني رأس سنة لينا مع بعض، ومش هتكون الأخيرة بإذن الله.
+
+أنا بحبك أوي أوي، وربنا يخليكي ليا ونفضل سوا طول العمر.
+
+وعقبال ما تكون كل سنة وانتي معايا وتكوني في حضني، وهكون مبسوط طول ما انتي معايا.
+
+بحبك أوي أوي والله، وربنا يخليكي ليا يا أحلى وأحن حد في الدنيا.
+
+وتكوني مبسوطة على طول، وبحب عيونك وضحكتك، وخليكي معايا على طول عشان بجد ماليش غيرك.
+
+بحبك يا فوفتي، وكل سنة وانتي أجمل حاجة في حياتي 💜`;
+
+let typingStarted=false;
+
+function startTyping(){
+if(typingStarted)return;
+
+typingStarted=true;
+
+document.getElementById("openLetter").classList.add("hidden");
+
+const element=document.getElementById("typingMessage");
+let i=0;
+
+function write(){
+if(i<loveMessage.length){
+element.textContent+=loveMessage[i];
+i++;
+setTimeout(write,75);
+}
+}
+
+write();
+}
+
+function updateTimer(){
+const start=new Date(2025,9,8,0,0,0);
+let diff=Math.max(0,new Date()-start);
+
+const day=Math.floor(diff/86400000);
+const hour=Math.floor(diff/3600000)%24;
+const minute=Math.floor(diff/60000)%60;
+const second=Math.floor(diff/1000)%60;
+
+document.getElementById("days").textContent=day;
+document.getElementById("hours").textContent=hour;
+document.getElementById("minutes").textContent=minute;
+document.getElementById("seconds").textContent=second;
+}
+
+updateTimer();
+setInterval(updateTimer,1000);
+
 </script>
 </body>
 </html>
