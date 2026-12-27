@@ -17,6 +17,7 @@ background:linear-gradient(145deg,#101a46,#35205e,#172c65);
 color:white;
 text-align:center;
 min-height:100vh;
+overflow-x:hidden;
 }
 
 .wrap{max-width:760px;margin:auto;padding:22px}
@@ -114,6 +115,24 @@ footer{
 padding:25px;
 color:#d7c5ff;
 }
+
+/* مؤثر الاحتفال */
+.confetti{
+position:fixed;
+top:-20px;
+width:10px;
+height:15px;
+z-index:9999;
+pointer-events:none;
+animation:fall 3.5s linear forwards;
+}
+
+@keyframes fall{
+to{
+transform:translateY(110vh) rotate(720deg);
+opacity:0;
+}
+}
 </style>
 </head>
 
@@ -122,10 +141,10 @@ color:#d7c5ff;
 
 <section id="login" class="card">
 <h1>فوفتي 💜</h1>
-<p> في حاجة كنت بلعب فيها هناا يبطاطس😂💗...</p>
+<p>في حاجة كنت بلعب فيها هناا يبطاطس😂💗...</p>
 <input id="password" type="password" placeholder="اكتبي كلمة السر">
 <br>
-<button onclick="enterSite()">افتحي المفاجأة 💙</button>
+<button onclick="enterSite()">ادخلي برجلك اليمين 💙</button>
 <p id="error" style="color:#ffaaaa"></p>
 </section>
 
@@ -184,7 +203,7 @@ color:#d7c5ff;
 <p id="typingMessage" class="typing"></p>
 
 <button id="openLetter" onclick="startTyping()">
-نتكرم بدوسه صباع حضرتك 🤨🎁
+نتكرم بصباع حضرتك 🤨🎁
 </button>
 </section>
 
@@ -195,6 +214,9 @@ color:#d7c5ff;
 </main>
 </div>
 
+<!-- ملف الأغنية -->
+<audio id="music" src="music.mp3" preload="auto"></audio>
+
 <script>
 
 function enterSite(){
@@ -203,9 +225,57 @@ const pass=document.getElementById("password").value;
 if(pass==="22/8"){
 document.getElementById("login").classList.add("hidden");
 document.getElementById("website").classList.remove("hidden");
+
+celebrate();
+playMusic();
+
 }else{
 document.getElementById("error").textContent=
 "كلمة السر مش صحيحة، اتعلموا بقى 💜";
+}
+}
+
+/* تشغيل الأغنية لمدة 12 ثانية */
+function playMusic(){
+const music=document.getElementById("music");
+
+music.currentTime=0;
+
+const playPromise=music.play();
+
+if(playPromise!==undefined){
+playPromise.then(()=>{
+setTimeout(()=>{
+music.pause();
+music.currentTime=0;
+},12000);
+}).catch(()=>{
+console.log("تعذر تشغيل ملف الصوت");
+});
+}
+}
+
+/* مؤثر الاحتفال */
+function celebrate(){
+const colors=["#e8b8ff","#8ca5ff","#ffffff","#d77bff","#ffe18a"];
+
+for(let i=0;i<90;i++){
+const piece=document.createElement("div");
+piece.className="confetti";
+
+piece.style.left=Math.random()*100+"vw";
+piece.style.backgroundColor=colors[
+Math.floor(Math.random()*colors.length)
+];
+
+piece.style.animationDuration=(2+Math.random()*2)+"s";
+piece.style.animationDelay=(Math.random()*1.5)+"s";
+
+document.body.appendChild(piece);
+
+setTimeout(()=>{
+piece.remove();
+},5000);
 }
 }
 
