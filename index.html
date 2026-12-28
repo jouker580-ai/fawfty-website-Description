@@ -239,7 +239,9 @@ document.getElementById("error").textContent=
 function playMusic(){
 const music=document.getElementById("music");
 
-music.currentTime=0;
+ music.volume = 1;
+
+ music.currentTime=0;
 
 const playPromise=music.play();
 
